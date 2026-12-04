@@ -1,0 +1,16 @@
+{
+  "name": "qalam",
+  "version": "1.0.0",
+  "description": "Arabic calligraphy in ink: type or hand-write a word and watch it written stroke by stroke with a reed pen.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "http-server -p 4173 -c-1 .",
+    "test": "playwright test",
+    "bench": "playwright test tests/recognition.spec.js --reporter=list"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "http-server": "^14.1.1"
+  }
+}
