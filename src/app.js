@@ -126,17 +126,25 @@ function makeView(Nv, text, layout) {
     const g = Nv * 0.004;
     plan = E.plan(txt, f, { x: Nv / 2 + g, y: box.y + box.h * 0.1, w: box.x + box.w - Nv / 2 - g, h: box.h * 0.8 }, { ...base, align: 'left', maxSize: Nv * 0.3 });
   } else if (layout === 'circle') {
-    const Rb = box.w / 2, R0 = Rb * 0.6, up = Rb * 0.38, dn = Rb * 0.2;
-    W = Math.round(2 * Math.PI * R0); const pad = Math.round(Nv * 0.01); H = Math.round(up + dn) + 2 * pad;
+    // choose size and repeats together: the biggest inscription that closes into a ring with a real hole
+    const Rb = box.w / 2 * 0.98, pad = Math.round(Nv * 0.01);
     mctx.font = E.fontStr(f, 100); mctx.direction = 'rtl';
     const m = mctx.measureText(text), sp = mctx.measureText(' · ').width;
-    const hh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 100;
-    const sH = (H - 2 * pad) / hh * 100;
-    let n = Math.max(1, Math.round((W * 0.97) / ((m.width + sp) * sH / 100)));
-    n = Math.min(n, 8);
-    txt = Array(n).fill(text).join(' · ') + (n > 1 ? ' ·' : '');
-    plan = E.plan(txt, f, { x: W * 0.012, y: pad, w: W * 0.976, h: H - 2 * pad }, { ...base, maxLines: 1, align: 'center' });
-    polar = { R0, yb: plan.lines[0].y, cx: Nv / 2, cy: Nv / 2 };
+    const asc = m.actualBoundingBoxAscent || 80, desc = m.actualBoundingBoxDescent || 30;
+    let n = 1, s = 100;
+    for (n = 1; n <= 10; n++) {
+      const per = n * (m.width + sp) / (2 * Math.PI * 100);
+      s = Rb / (per + asc / 100);
+      if (per * s - desc * s / 100 >= 0.36 * Rb || [...text].length > 40) break;
+    }
+    n = Math.min(n, 10);
+    txt = n > 1 ? Array(n).fill(text).join(' · ') + ' ·' : text;
+    W = Math.ceil(n * (m.width + sp) * s / 100 * 1.08) + 2 * pad;
+    H = Math.ceil((asc + desc) * s / 100 * 1.12) + 2 * pad;
+    plan = E.plan(txt, f, { x: pad, y: pad, w: W - 2 * pad, h: H - 2 * pad }, { ...base, maxLines: 1, align: 'center' });
+    const x0 = Math.min(...plan.wordRanges.map(r => r.x0)), x1 = Math.max(...plan.wordRanges.map(r => r.x1));
+    const gap = n > 1 ? sp * plan.size / 100 * 0.35 : Math.max(sp * plan.size / 100 * 1.3, Nv * 0.02), C = x1 - x0 + gap;
+    polar = { R0: C / (2 * Math.PI), yb: plan.lines[0].y, cx: Nv / 2, cy: Nv / 2, xs: x1 + gap / 2, C };
   } else {
     plan = E.plan(txt, f, box, { ...base, align: 'center', maxSize: Nv * 0.34 });
   }
@@ -153,8 +161,8 @@ function forwardMap(v) {
   const Nv = v.Nv;
   if (v.layout === 'mirror') return (x, y) => [[x, y], [Nv - 1 - x, y]];
   if (v.layout === 'circle') {
-    const { R0, yb, cx, cy } = v.polar, W = v.W;
-    return (x, y) => { const phi = (1 - x / W) * 2 * Math.PI, r = R0 + (yb - y), th = -Math.PI / 2 - phi; return [[cx + r * Math.cos(th), cy + r * Math.sin(th)]]; };
+    const { R0, yb, cx, cy, xs, C } = v.polar;
+    return (x, y) => { const phi = ((xs - x) / C) * 2 * Math.PI, r = R0 + (yb - y), th = -Math.PI / 2 - phi; return [[cx + r * Math.cos(th), cy + r * Math.sin(th)]]; };
   }
   return (x, y) => [[x, y]];
 }
@@ -174,7 +182,7 @@ function prepare(v) {
   v.act = sortByT(o, v.scene.Tend);
 }
 function polarMap(v) {
-  const { R0, yb, cx, cy } = v.polar, W = v.W, H = v.H, Nv = v.Nv;
+  const { R0, yb, cx, cy, xs: xStart, C } = v.polar, W = v.W, H = v.H, Nv = v.Nv;
   const rMax = R0 + yb + 2, rMin = Math.max(0, R0 - (H - yb) - 2);
   const out = [], xs = [], ys = [];
   const y0 = Math.max(0, Math.floor(cy - rMax)), y1 = Math.min(Nv - 1, Math.ceil(cy + rMax));
@@ -182,7 +190,7 @@ function polarMap(v) {
     const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
     if (r < rMin || r > rMax) continue;
     let phi = -Math.PI / 2 - Math.atan2(dy, dx); phi = ((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    out.push(y * Nv + x); xs.push(W * (1 - phi / (2 * Math.PI))); ys.push(yb - (r - R0));
+    out.push(y * Nv + x); xs.push(xStart - C * phi / (2 * Math.PI)); ys.push(yb - (r - R0));
   }
   return { out: Int32Array.from(out), xs: Float32Array.from(xs), ys: Float32Array.from(ys) };
 }

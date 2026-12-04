@@ -100,6 +100,9 @@ const NOISE = (function () {
   for (let i = 0; i < tab.length; i++) tab[i] = (tab[i] - mn) / (mx - mn);
   return tab;
 })();
+const H1 = (function () { const r = mulberry32(2024), t = new Float32Array(1024); for (let i = 0; i < 1024; i++) t[i] = r(); return t; })();
+/* 1D value noise with one feature per unit: used for the split-nib streaks */
+function n1(u) { const i = Math.floor(u), f = u - i, a = H1[i & 1023], b = H1[(i + 1) & 1023]; return a + (b - a) * f * f * (3 - 2 * f); }
 function n2(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
   const x0 = xi & 255, y0 = yi & 255, x1 = (x0 + 1) & 255, y1 = (y0 + 1) & 255;
@@ -704,7 +707,7 @@ E.shade = function (scene, P) {
       // dryness (qalam running out of ink along a pen stroke)
       const cat = S.cat[k];
       let dry = cat === 1 ? dryBase * smooth(0.08, 1.0, frac) * 1.2 - 0.1 : dryBase * 0.25 - 0.1;
-      if (dry < 0) dry = 0; if (dry > 0.9) dry = 0.9;
+      if (dry < 0) dry = 0; if (dry > 0.46) dry = 0.46;
       delta -= dry * 0.18 * hw * nf;
       const xv = d + delta;
       let a = smooth(-feather, feather, xv);
@@ -718,10 +721,11 @@ E.shade = function (scene, P) {
       const cross = ((xs - S.x[k]) * nxv + (ys - S.y[k]) * nyv) / (hw + 0.5);
       let dryLocal = 0;
       if (dry > 0.01) {
-        const st = n2(cross * 9 + S.seed[k] * 200 + ox, 40.5 + oy);
-        const along = n2(sArc * 256 / (2.2 * em) + ox, cross * 6 + 120);
-        const v = 0.72 * st + 0.28 * along;
-        if (v < dry) { const m = 0.03 + 0.2 * along * (v / dry); a *= m; dryLocal = 0.6; }
+        // fine streaks across the nib (the split of the reed), broken up along the stroke
+        const st = 0.72 * n1(cross * 7 + S.seed[k] * 97 + P.seed * 13) + 0.28 * n1(cross * 16 + 311 + sArc * 0.004);
+        const along = n2(sArc * 256 / (1.4 * em) + ox, cross * 14 + 120);
+        const v = 0.78 * st + 0.22 * along;
+        if (v < dry) { const m = 0.02 + 0.12 * along * (v / dry); a *= m; dryLocal = 0.6; }
         else dryLocal = Math.max(0, 0.08 - (v - dry)) * 2;
       }
       // tone: 0 = deepest black
