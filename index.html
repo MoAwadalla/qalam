@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qalam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap">
+<style>
+/* VOICE  quiet, exact, a teacher's desk: few hues, fine rules, air
+   IDEA   a mashq sheet on burnished ahar paper, written with a reed pen (qalam), corrected in vermilion
+   PICTURE the sheet itself, large: the word written on stroke by stroke
+   COLOUR ivory paper, soot-black midad, vermilion teaching marks; gold only on the framed levha
+   TYPE   Amiri for the script, IBM Plex Sans Arabic for every label, Latin and Arabic alike
+   LAYOUT sheet left, instrument panel right; below 860px the panel follows the sheet */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1ece2,#171512);--ink:light-dark(#1d1915,#ece6da);--mute:light-dark(#857b6e,#9d9384);
+  --rule:light-dark(#d9d0c1,#3a352e);--red:light-dark(#b23a25,#e0745c);--chip:light-dark(#e8e1d4,#25221d);--sheet-edge:light-dark(#d6ccbb,#3b362e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.ar{font-family:Amiri,serif}
+header{text-align:center;padding:34px 16px 18px}
+h1{margin:0;font:400 40px/1.05 Amiri,serif;letter-spacing:.01em}
+h1 .ar{font-size:44px;margin-inline-end:.28em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(3vw,14px) 56px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:36px;align-items:start}
+.stage{display:flex;flex-direction:column;gap:10px}
+.sheet{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--sheet-edge);background:#f2ecdf;touch-action:none;cursor:crosshair;overflow:hidden;user-select:none;-webkit-user-select:none}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ink,#user{transition:opacity .7s ease}
+#guides{pointer-events:none}
+.corner{position:absolute;top:12px;right:14px;font:20px/1 Amiri,serif;color:rgba(60,50,40,.42);transition:color .2s;pointer-events:none;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}
+.corner.guess{color:rgba(178,58,37,.7)}
+.choice{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:1px 11px 0;font-size:19px;line-height:1.5;cursor:pointer;margin:0 2px;min-height:32px}
+.choice:hover{border-color:var(--red)}
+.tag{position:absolute;left:14px;bottom:10px;font-size:13px;color:#a9432c;pointer-events:none;display:flex;flex-direction:column;gap:2px}
+.tag span .ar{font-size:16px}
+.busy{position:absolute;inset:auto 0 50% 0;text-align:center;font-size:13px;color:#8a7e70;opacity:0;transition:opacity .2s;pointer-events:none}
+.busy.on{opacity:1}
+.row{display:flex;align-items:center;gap:8px;min-height:36px}
+.row .count{flex:1;text-align:center;color:var(--mute);font-size:13px}
+.pill{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;min-height:34px}
+.pill:hover{border-color:var(--mute)}.pill:disabled{opacity:.4;cursor:default}
+.pill:focus-visible,.opt:focus-visible,.chip:focus-visible,input:focus-visible,.act:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.lines{display:flex;flex-direction:column;gap:6px;min-height:22px}
+.meaning{font-size:14px;color:var(--ink);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.meaning .w{font:22px/1.2 Amiri,serif}
+.meaning .tr{color:var(--mute)}
+.forms{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;direction:rtl}
+.form{flex:none;border:1px solid var(--rule);border-radius:8px;padding:4px 9px 3px;text-align:center;direction:ltr;line-height:1.15}
+.form b{display:block;font:400 26px/1.25 var(--ff,Amiri),serif;direction:rtl}
+.form i{font-style:normal;font-size:12px;color:var(--mute)}
+.feedback{font-size:14px;color:var(--ink);min-height:21px}
+.feedback .warn{color:var(--red)}
+.link{background:none;border:0;padding:0;border-bottom:1px dotted currentColor;cursor:pointer;color:inherit;font-size:inherit}
+.typebox{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+.typebox input{width:min(360px,100%);border:1px solid var(--rule);background:transparent;color:var(--ink);text-align:center;font:18px/1.4 "IBM Plex Sans Arabic",sans-serif;padding:9px 12px;border-radius:2px}
+.typebox input::placeholder{color:var(--mute);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:560px}
+.chip{border:0;background:var(--chip);border-radius:999px;padding:4px 12px 2px;font:18px/1.5 Amiri,serif;cursor:pointer;min-height:34px}
+.chip:hover{filter:brightness(.97)}
+aside{display:flex;flex-direction:column;gap:22px;font-size:13px}
+aside section{display:flex;flex-direction:column;gap:10px}
+aside h2{margin:0;font-weight:400;font-size:13px;color:var(--mute);display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+aside h2 .ar{font-size:19px;color:var(--ink)}
+.lbl{color:var(--mute);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.opt{background:none;border:0;border-bottom:1.5px solid transparent;padding:4px 0 2px;cursor:pointer;color:var(--mute);font-size:13px}
+.opt[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.opt.script{font-size:21px;line-height:1.5;padding-top:0}
+.opt.script small{display:block;font:12px/1.2 "IBM Plex Sans Arabic",sans-serif;color:var(--mute)}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.slider output{color:var(--mute);font-variant-numeric:tabular-nums}
+.slider input{grid-column:1/-1;width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:18px;margin:0}
+.slider input::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
+.slider input::-moz-range-track{height:1px;background:var(--rule)}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-top:-5px;border:0}
+.slider input::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--ink);border:0}
+.tog{display:flex;align-items:center;gap:9px;background:none;border:0;padding:3px 0;cursor:pointer;color:var(--mute);font-size:13px;text-align:start}
+.tog::before{content:"";width:8px;height:8px;border-radius:50%;border:1.3px solid currentColor;flex:none}
+.tog[aria-pressed=true]{color:var(--ink)}.tog[aria-pressed=true]::before{background:currentColor}
+.act{display:flex;align-items:center;gap:9px;background:none;border:0;padding:3px 0;cursor:pointer;font-size:13px}
+.act::before{content:"";border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.act span{border-bottom:1px solid var(--rule)}
+/* export popover */
+.pop{position:absolute;right:0;bottom:46px;width:min(330px,100%);background:light-dark(#f7f3ea,#211e1a);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 50px rgba(30,20,10,.18);padding:16px;display:none;flex-direction:column;gap:12px;z-index:5}
+.pop.on{display:flex}
+.pop .hd{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.pop .hd b{font-weight:400}.pop .hd b .ar{font-size:20px;margin-inline-end:6px}
+.pop .hd span{color:var(--mute);font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--chip);border-radius:999px;padding:3px}
+.tabs button{border:0;background:none;border-radius:999px;padding:6px 0;cursor:pointer;color:var(--mute)}
+.tabs button[aria-pressed=true]{background:light-dark(#fff,#34302a);color:var(--ink)}
+.pane{display:flex;flex-direction:column;gap:8px}.pane[hidden]{display:none}
+.pane .sp{display:flex;justify-content:space-between;color:var(--mute)}
+.go{border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:11px;cursor:pointer;font-size:14px;min-height:42px}
+.go:disabled{opacity:.5}
+.note{font-size:12px;color:var(--mute)}
+.bottom{position:relative}
+.sample{font-size:12px;color:var(--mute);text-align:center}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 26px}}
+@media (max-width:520px){aside{grid-template-columns:minmax(0,1fr)}header{padding:22px 12px 12px}h1{font-size:34px}h1 .ar{font-size:38px}}
+@media (pointer:coarse){.opt,.tog,.act{min-height:40px}.slider input{height:34px}}
+@media (prefers-reduced-motion:reduce){#ink,#user{transition:none}}
+</style>
+</head>
+<body>
+<header><h1><span class="ar">قلم</span>Qalam</h1></header>
+<main class="wrap">
+  <div class="stage">
+    <div class="sheet" id="sheet" aria-label="Writing surface">
+      <canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="user"></canvas><canvas id="guides"></canvas>
+      <div class="corner" id="corner"></div>
+      <div class="tag" id="tag"></div>
+      <div class="busy" id="busy">preparing the qalam…</div>
+    </div>
+    <div class="bottom">
+      <div class="row">
+        <button class="pill" id="undo">undo</button>
+        <button class="pill" id="clear">clear</button>
+        <span class="count" id="count"></span>
+        <button class="pill" id="exportBtn" aria-expanded="false">export</button>
+      </div>
+      <div class="pop" id="pop" role="dialog" aria-label="Export">
+        <div class="hd"><b><span class="ar">نسخة</span>export</b><span id="popInfo"></span></div>
+        <div class="tabs" id="tabs"><button data-t="image" aria-pressed="true">image</button><button data-t="video" aria-pressed="false">video</button><button data-t="sheet" aria-pressed="false">sheet</button></div>
+        <div class="pane" data-p="image">
+          <span class="lbl">canvas</span><div class="opts" data-k="xCanvas"><button class="opt" data-v="paper" aria-pressed="true">with paper</button><button class="opt" data-v="ink" aria-pressed="false">ink only</button></div>
+          <span class="lbl">format</span><div class="opts" data-k="xFmt"><button class="opt" data-v="png" aria-pressed="true">png</button><button class="opt" data-v="jpg" aria-pressed="false">jpg</button></div>
+          <div class="sp"><span>size</span><span id="xDims"></span></div>
+          <div class="opts" data-k="xSize"><button class="opt" data-v="1" aria-pressed="false">1×</button><button class="opt" data-v="2" aria-pressed="true">2×</button><button class="opt" data-v="3" aria-pressed="false">3×</button></div>
+          <button class="go" id="goImage">export png</button>
+        </div>
+        <div class="pane" data-p="video" hidden>
+          <span class="note">Records the write-on, with paper, as it plays.</span>
+          <button class="go" id="goVideo">record video</button>
+        </div>
+        <div class="pane" data-p="sheet" hidden>
+          <span class="note">A mashq page: one model line, four faint lines to trace, two empty lines, the letter forms and the nuqṭa measure.</span>
+          <button class="go" id="goSheet">export practice sheet</button>
+        </div>
+        <span class="note" id="xNote"></span>
+      </div>
+      <div class="lines">
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="meaning" id="meaning"></div>
+        <div class="forms" id="forms"></div>
+      </div>
+    </div>
+    <div class="typebox">
+      <input id="typed" dir="auto" autocomplete="off" spellcheck="false" placeholder="اكتب بالعربية · or type a word like peace">
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <aside>
+    <section>
+      <h2><span class="ar">خط</span>script</h2>
+      <div class="opts" data-k="script" id="scripts"></div>
+      <div class="slider"><label for="kashida">kashīda</label><output id="o-kashida">0</output><input type="range" id="kashida" min="0" max="4" step="1" value="0"></div>
+    </section>
+    <section id="inkSec">
+      <h2><span class="ar">حبر</span>ink</h2>
+    </section>
+    <section>
+      <h2><span class="ar">ورق</span>paper</h2>
+      <span class="lbl">surface</span>
+      <div class="opts" data-k="surface"><button class="opt" data-v="plain">plain</button><button class="opt" data-v="mashq">mashq</button><button class="opt" data-v="ahar">ahar</button><button class="opt" data-v="levha">levha</button></div>
+      <span class="lbl">layout</span>
+      <div class="opts" data-k="layout"><button class="opt" data-v="line">line</button><button class="opt" data-v="mirror">mirror</button><button class="opt" data-v="circle">circle</button></div>
+      <span class="lbl">mode</span>
+      <div class="opts" data-k="mode"><button class="opt" data-v="write">write</button><button class="opt" data-v="trace">trace</button><button class="opt" data-v="draw">draw</button></div>
+    </section>
+    <section>
+      <h2><span class="ar">تعلّم</span>learn</h2>
+      <button class="tog" id="tOrder" aria-pressed="false">stroke order</button>
+      <button class="tog" id="tMeaning" aria-pressed="true">meaning and letter forms</button>
+      <span class="lbl">tashkīl (vowel marks)</span>
+      <div class="opts" data-k="tashkil"><button class="opt" data-v="off">none</button><button class="opt" data-v="black">black</button><button class="opt" data-v="red">red</button></div>
+      <span class="lbl">order</span>
+      <div class="opts" data-k="byLayer"><button class="opt" data-v="word">word by word</button><button class="opt" data-v="layer">rasm, then dots</button></div>
+      <button class="act" id="playBtn"><span>play write-on</span></button>
+      <button class="act" id="guideBtn"><span>play with guides</span></button>
+    </section>
+  </aside>
+</main>
+<script src="src/engine.js"></script>
+<script src="src/lexicon.js"></script>
+<script src="src/recognizer.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
