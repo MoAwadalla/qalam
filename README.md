@@ -6,7 +6,7 @@
 
 Inspired by Ben Lau's [墨 Ink](https://ink-inky.vercel.app/) for Chinese. Arabic needed something different: a reed pen (qalam) instead of a brush, cursive words instead of separate characters, and dots and vowel marks layered on top of the letter bodies.
 
-[Full demo video (41 s, 1080p)](docs/demo.mp4)
+**[Try it live →](https://moawadalla.github.io/qalam/)** · [demo video (41 s, 1080p)](docs/demo.mp4)
 
 ## What it does
 
